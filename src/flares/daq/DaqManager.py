@@ -45,7 +45,9 @@ class DaqManager(threading.Thread):
     def stop(self):
         for task in self.tasks:
             task.stop()
+        print(f"DaqManager Stopped Succesfully")
 
     def handle_packet(self,packet):
         new_packet = DataPacket(packet.packet_index,packet.data) #Standin for calibration
-        self.plot_buffer.extend_all_buffers(new_packet)
+        self.data_queue.put(new_packet)
+        self.plot_buffer.extend_all_buffers(DataPacket(new_packet.packet_index,new_packet.data.copy()))

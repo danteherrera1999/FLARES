@@ -52,6 +52,7 @@ class GuiMain():
         while dpg.is_dearpygui_running():
             self.gui_update()
             dpg.render_dearpygui_frame() # Renders a new frame
+        self.stop()
 
     def gui_update(self):
         for tab_name,tab_ref in self.tabs.items():
@@ -60,3 +61,4 @@ class GuiMain():
 
     def stop(self): 
         dpg.destroy_context()
+        print(f"GuiMain Stopped Succesfully")

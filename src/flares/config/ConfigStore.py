@@ -3,13 +3,15 @@ import numpy as np
 
 
 
-class ConfigStore:
+class ConfigStore(threading.Thread):
 
     def __init__(self,SYSTEM_CONFIG):
         self.system_config = SYSTEM_CONFIG
         self.lock = threading.Lock()
         self.n_config = -1
         self.stored_config = {}
+        self.logging = False
+        self.log_sample_rate = 100
         self.modules = SYSTEM_CONFIG["hardware config"].modules
         self.clear_config()
 
@@ -33,6 +35,18 @@ class ConfigStore:
                     channelElement.update(new_info)
             self.n_config += 1
 
+    def get_log_sample_rate(self):
+        with self.lock:
+            return self.log_sample_rate
+
+    def set_log_sample_rate(self,new_rate):
+        with self.lock:
+            self.log_sample_rate = new_rate
+
+    def get_logging(self):
+        with self.lock:
+            return self.logging
+
     def get_n_config(self):
         with self.lock:
             return self.n_config
@@ -41,6 +55,21 @@ class ConfigStore:
         with self.lock:
             return self.stored_config
 
+    def get_channel_settings(self, io_type):
+        with self.lock:
+            return [
+                (channel.name, channel.alias, channel.enabled)
+                for module in self.modules if module.io_type == io_type
+                for channel in self.stored_config["module info"][module]
+            ]
+
+    def log_start(self):
+        with self.lock:
+            self.logging = True
+
+    def log_stop(self):
+        with self.lock:
+            self.logging = False
 
 class ChannelConfig:
 

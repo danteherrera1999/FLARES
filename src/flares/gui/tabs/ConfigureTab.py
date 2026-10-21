@@ -41,18 +41,20 @@ class ConfigureTab:
         self.config_store.update(self.get_packaged_channel_info())
 
     def handle_save_to_file(self):
-        config = {
-            module.name: channel_info
-            for module, channel_info in self.get_packaged_channel_info().items()
-        }
-        try:
-            self.validate_config(config)
-            with self.config_path.open("w", encoding="utf-8") as config_file:
-                json.dump({"modules": config}, config_file, indent=2)
-            dpg.set_value("config_file_status", f"Saved {self.config_path}")
-        except (OSError, TypeError, ValueError) as error:
-            dpg.set_value("config_file_status", f"Could not save config: {error}")
-
+        if not self.config_store.get_logging():
+            config = {
+                module.name: channel_info
+                for module, channel_info in self.get_packaged_channel_info().items()
+            }
+            try:
+                self.validate_config(config)
+                with self.config_path.open("w", encoding="utf-8") as config_file:
+                    json.dump({"modules": config}, config_file, indent=2)
+                dpg.set_value("config_file_status", f"Saved {self.config_path}")
+            except (OSError, TypeError, ValueError) as error:
+                dpg.set_value("config_file_status", f"Could not save config: {error}")
+        else:
+            raise dpg.set_value("config_file_status","Cannot Alter Config During Active Test")
     def handle_load_from_file(self):
         try:
             with self.config_path.open("r", encoding="utf-8") as config_file:

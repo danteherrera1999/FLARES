@@ -6,11 +6,13 @@ from nidaqmx.stream_readers import AnalogMultiChannelReader
 from nidaqmx.constants import AcquisitionType, Edge, TaskMode
 from flares.data.Packets import RawPacket
 
+DAQ_SAMPLING_RATE = 10_000
+
 class AnalogTask():
     def __init__(self, ANALOG_CHANNELS, OUTPUT_QUEUE):
         self.task = nidaqmx.Task()
         self.channels = ANALOG_CHANNELS
-        self.daq_sampling_rate = 10_000
+        self.daq_sampling_rate = DAQ_SAMPLING_RATE
         self.buffer_size = 2_000
         self.packet_size = 100
         self.output_queue = OUTPUT_QUEUE
