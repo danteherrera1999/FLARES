@@ -27,7 +27,7 @@
         "alias": "TC5"
       },
       {
-        "enabled": false,
+        "enabled": true,
         "group": "",
         "alias": ""
       },

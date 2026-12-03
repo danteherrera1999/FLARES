@@ -58,7 +58,7 @@ class ConfigStore(threading.Thread):
     def get_channel_settings(self, io_type):
         with self.lock:
             return [
-                (channel.name, channel.alias, channel.enabled)
+                channel
                 for module in self.modules if module.io_type == io_type
                 for channel in self.stored_config["module info"][module]
             ]

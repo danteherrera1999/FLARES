@@ -1,7 +1,5 @@
 from flares.daq.AnalogTask import AnalogTask
 from flares.data.Packets import DataPacket
-import numpy as np
-import nidaqmx
 import queue
 import threading
 

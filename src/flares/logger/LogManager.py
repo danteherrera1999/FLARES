@@ -4,6 +4,7 @@ from pathlib import Path
 import queue
 import threading
 import numpy as np
+import json
 from flares.daq.AnalogTask import DAQ_SAMPLING_RATE
 
 
@@ -28,19 +29,34 @@ class LogManager(threading.Thread):
 		settings = self.config_store.get_channel_settings("Analog Input")
 		if len(settings) != len(self.channel_names):
 			raise ValueError("Analog channel configuration does not match acquired data")
-
 		self.channel_indices = np.array(
-			[index for index, (_, _, enabled) in enumerate(settings) if enabled],
+			[index for index, setting in enumerate(settings) if setting.enabled],
 			dtype=int,
 		)
-		channel_headers = [
-			alias or name
-			for name, alias, enabled in settings if enabled
-		]
-		self.log_path = Path.cwd() / f"flares_log_{datetime.now():%Y%m%d_%H%M%S_%f}.csv"
+
+		channel_io = [channel_settings.name for channel_settings in settings if channel_settings.enabled]
+		channel_group = [channel_settings.group or channel_settings.parent for channel_settings in settings if channel_settings.enabled]
+		channel_alias = [ channel_settings.alias or channel_settings.name for channel_settings in settings if channel_settings.enabled]
+
+		# Generate Header
+		log_started_at = datetime.now().astimezone()
+		self.log_path = Path.cwd() / f"flares_log_{log_started_at:%Y%m%d_%H%M%S_%f}.csv"
 		self.log_file = self.log_path.open("w", newline="", encoding="utf-8")
 		self.csv_writer = csv.writer(self.log_file)
-		self.csv_writer.writerow(["time_s", *channel_headers])
+		metadata = {
+			"start_time": log_started_at.isoformat(timespec="seconds"),
+			"experiment_name": 'ph',
+		}
+
+		self.log_file.write("# <FLARES:META DATA>\n")
+		self.log_file.write(json.dumps(metadata, indent=2)+"\n")
+		self.log_file.write("# <FLARES:CHANNEL DATA>\n")
+		self.csv_writer.writerow(["HARDWARE", *channel_io])
+		self.csv_writer.writerow(["GROUP", *channel_group])
+		self.csv_writer.writerow(["ALIAS", *channel_alias])
+		self.log_file.write("# <FLARES:TEST DATA>\n")
+		self.csv_writer.writerow(["time_s", *channel_alias])
+
 		self.start_index = None
 		print("Logger is now Logging")
 		self.logging = True
@@ -54,7 +70,7 @@ class LogManager(threading.Thread):
 		print("Logger is done Logging")
 		self.logging = False
 
-	def _sync_config(self):
+	def sync_config(self):
 		logging = self.config_store.get_logging()
 		if logging != self.logging:
 			if logging:
@@ -66,7 +82,7 @@ class LogManager(threading.Thread):
 		if log_sample_rate != self.log_rate:
 			self.log_rate = log_sample_rate
 
-	def _write_packet(self, packet):
+	def write_packet(self, packet):
 		packet_size = packet.data.shape[1]
 		packet_start_index = packet.packet_index * packet_size
 		if self.start_index is None:
@@ -89,12 +105,12 @@ class LogManager(threading.Thread):
 				try:
 					packet = self.data_queue.get(timeout=.1)
 				except queue.Empty:
-					self._sync_config()
+					self.sync_config()
 					continue
 
-				self._sync_config()
+				self.sync_config()
 				if self.logging:
-					self._write_packet(packet)
+					self.write_packet(packet)
 
 		finally:
 			self.end_log()

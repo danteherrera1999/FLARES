@@ -2,13 +2,15 @@ import dearpygui.dearpygui as dpg
 from gui.tabs.DataTab import DataTab
 from gui.tabs.ConfigureTab import ConfigureTab
 from gui.tabs.HardwareConfigureTab import HardwareConfigureTab
-
+from gui.widgets.DataExplorer import DataExplorer
+import multiprocessing as mp
 
 class GuiMain():
     def __init__(self,SYSTEM_CONFIG):
         self.system_config = SYSTEM_CONFIG
         self.tabs = {}
         self.initialize_dpg()
+        self.explorers = []
 
     def initialize_dpg(self):
         dpg.create_context() # Setup DPG environment
@@ -19,6 +21,7 @@ class GuiMain():
             with dpg.menu(label="Tools"):
                 dpg.add_menu_item(label="New Detached Plot")#callback=open_detached_plot)
                 dpg.add_menu_item(label="Hardware Configuration",callback=self.handle_hardware_config_click)
+                dpg.add_menu_item(label="Data Explorer",callback=self.open_data_explorer)
 
         with dpg.window(label="Main", tag="window_main", width=400, height=400):
             dpg.add_spacer(height=20)
@@ -32,6 +35,11 @@ class GuiMain():
         # dpg.bind_item_theme("window_main",main_window_theme)
         dpg.set_primary_window("window_main", True)
         dpg.set_viewport_resize_callback(self.viewport_resize_handler)
+
+    def open_data_explorer(self):
+        new_explorer = mp.Process(target=DataExplorer().run,daemon=True)
+        self.explorers.append(new_explorer)
+        new_explorer.start()
 
     def viewport_resize_handler(self,sender, app_data):
             _, _, new_width, new_height = app_data
